@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portland, ME — Early Morning Bakeries & Business Hours</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --accent: #e63946;
+      --gold: #f4a261;
+      --teal: #2a9d8f;
+      --blue: #264653;
+      --text: #e8eaf0;
+      --muted: #8b91a8;
+      --border: rgba(255,255,255,0.07);
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, #1a1d27 0%, #12151f 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 64px 24px 48px;
+      text-align: center;
+    }
+    .hero .tag {
+      display: inline-block;
+      background: rgba(230,57,70,0.15);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 4px 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(230,57,70,0.3);
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1.15;
+      margin-bottom: 14px;
+    }
+    .hero h1 span { color: var(--accent); }
+    .hero p {
+      font-size: 1.05rem;
+      color: var(--muted);
+      max-width: 600px;
+      margin: 0 auto 24px;
+    }
+    .source-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .source-badge a { color: #ff6b6b; text-decoration: none; }
+    .source-badge a:hover { text-decoration: underline; }
+
+    /* ── Layout ── */
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 56px 0; }
+    section + section { border-top: 1px solid var(--border); }
+    .section-header { margin-bottom: 32px; }
+    .section-header h2 { font-size: 1.6rem; font-weight: 700; margin-bottom: 6px; }
+    .section-header p { color: var(--muted); font-size: 0.95rem; }
+
+    /* ── Stats row ── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-bottom: 0;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 20px;
+      text-align: center;
+    }
+    .stat-card .num { font-size: 2.2rem; font-weight: 800; line-height: 1; margin-bottom: 6px; }
+    .stat-card .label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    .stat-card.red .num   { color: var(--accent); }
+    .stat-card.gold .num  { color: var(--gold); }
+    .stat-card.teal .num  { color: var(--teal); }
+    .stat-card.blue2 .num { color: #74b3ce; }
+
+    /* ── Timeline chart ── */
+    .chart-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px 24px;
+      overflow-x: auto;
+    }
+    .chart-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 24px;
+      color: var(--text);
+    }
+    .bar-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 12px;
+    }
+    .bar-name {
+      width: 190px;
+      min-width: 190px;
+      font-size: 13px;
+      text-align: right;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .bar-track {
+      flex: 1;
+      height: 28px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 6px;
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      padding-left: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.9);
+      transition: width 0.5s ease;
+    }
+    /* 6 AM = 0%, 8 AM = 100% of track width (2hr window) */
+    /* offset from 6:00. 6=0%, 6.5=25%, 7=50%, 7.5=75%, 8=100% */
+    .threshold-line {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      width: 2px;
+      background: var(--accent);
+      left: 100%; /* 8am = right edge */
+    }
+    .threshold-line::before {
+      content: '8 AM';
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .x-axis {
+      display: flex;
+      margin-left: 202px;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .x-axis span { flex: 1; text-align: left; }
+    .x-axis span:last-child { text-align: right; }
+
+    /* color helpers */
+    .c-red  { background: var(--accent); }
+    .c-gold { background: var(--gold); }
+    .c-teal { background: var(--teal); }
+    .c-blue { background: var(--blue); }
+
+    /* ── Cards grid ── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card .time-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      width: fit-content;
+      margin-bottom: 4px;
+    }
+    .badge-red  { background: rgba(230,57,70,0.2);  color: var(--accent); border: 1px solid rgba(230,57,70,0.3); }
+    .badge-gold { background: rgba(244,162,97,0.2); color: var(--gold);   border: 1px solid rgba(244,162,97,0.3); }
+    .badge-teal { background: rgba(42,157,143,0.2); color: var(--teal);   border: 1px solid rgba(42,157,143,0.3); }
+    .badge-blue { background: rgba(38,70,83,0.4);   color: #74b3ce;       border: 1px solid rgba(116,179,206,0.3); }
+    .card h3 { font-size: 1rem; font-weight: 700; }
+    .card .type { font-size: 12px; color: var(--muted); }
+    .card .note { font-size: 12px; color: var(--muted); font-style: italic; border-top: 1px solid var(--border); padding-top: 6px; margin-top: 4px; }
+
+    /* ── Why section ── */
+    .reasons {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .reason-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .reason-card .icon { font-size: 2rem; margin-bottom: 12px; }
+    .reason-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+    .reason-card p { font-size: 0.88rem; color: var(--muted); }
+    .quote-block {
+      background: var(--surface2);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      padding: 16px 20px;
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+    .quote-block strong { color: var(--text); font-style: normal; }
+
+    /* ── Bigger picture ── */
+    .bigger-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 680px) { .bigger-grid { grid-template-columns: 1fr; } }
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .info-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 12px; }
+    .info-card ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .info-card li {
+      font-size: 0.88rem;
+      color: var(--muted);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .info-card li::before { content: '→'; color: var(--accent); flex-shrink: 0; }
+    .highlight-box {
+      background: rgba(230,57,70,0.07);
+      border: 1px solid rgba(230,57,70,0.2);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-top: 20px;
+    }
+    .highlight-box p { font-size: 0.9rem; color: var(--muted); }
+    .highlight-box strong { color: var(--text); }
+
+    /* ── Mall comparison table ── */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead tr { background: var(--surface2); }
+    th {
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td { padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    tr:last-child td { border-bottom: none; }
+    tr.maine-row { background: rgba(230,57,70,0.06); }
+    tr.maine-row td { color: var(--accent); font-weight: 600; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill-early { background: rgba(230,57,70,0.2); color: var(--accent); }
+    .pill-late  { background: rgba(42,157,143,0.2); color: var(--teal); }
+    .pill-mid   { background: rgba(244,162,97,0.2); color: var(--gold); }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+
+<!-- ═══ HERO ═══ -->
+<div class="hero">
+  <div class="tag">r/portlandme Thread Analysis</div>
+  <h1>Portland, ME Has More <span>Early Bakeries</span><br>Than You Think</h1>
+  <p>A deep-dive into the r/portlandme discussion on bakery hours — plus how The Maine Mall's hours stack up against every other state.</p>
+  <div class="source-badge">
+    <span>🧵</span>
+    <span>Source: <a href="https://www.reddit.com/r/portlandme/comments/1tg70fp/why_do_portland_bakeries_open_at_8am/" target="_blank">r/portlandme — "Why do Portland bakeries open at 8am?"</a></span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ═══ STATS ═══ -->
+  <section>
+    <div class="stats">
+      <div class="stat-card red">
+        <div class="num">13+</div>
+        <div class="label">Spots Open Before 8 AM</div>
+      </div>
+      <div class="stat-card gold">
+        <div class="num">6:00</div>
+        <div class="label">Earliest Open (AM)</div>
+      </div>
+      <div class="stat-card teal">
+        <div class="num">93</div>
+        <div class="label">Post Upvotes</div>
+      </div>
+      <div class="stat-card blue2">
+        <div class="num">63</div>
+        <div class="label">Comments</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ VISUAL TIMELINE ═══ -->
+  <section>
+    <div class="section-header">
+      <h2>Opening Times at a Glance</h2>
+      <p>All 13 spots mentioned in the thread that open before the 8 AM threshold</p>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">Opening hour relative to 8 AM cutoff — color = opening time group</div>
+
+      <!-- bars: left offset = (hour - 6) / 2 * 100%, width = small fixed to show time -->
+      <!-- We'll render each bar as: starts at left=0, width scales to (hour-6)/2 * 100% -->
+
+      <div id="bars"></div>
+
+      <div class="x-axis">
+        <span>6:00 AM</span>
+        <span style="text-align:center">6:30 AM</span>
+        <span style="text-align:center">7:00 AM</span>
+        <span style="text-align:center">7:30 AM</span>
+        <span>8:00 AM ⬅ cutoff</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ CARDS ═══ -->
+  <section>
+    <div class="section-header">
+      <h2>All Early Morning Spots</h2>
+      <p>Mentioned by commenters in the thread — sorted by opening time</p>
+    </div>
+    <div class="cards">
+
+      <div class="card">
+        <span class="time-badge badge-red">6:00 AM</span>
+        <h3>Tony's Donuts</h3>
+        <div class="type">🍩 Donuts</div>
+      </div>
+
+      <div class="card">
+        <span class="time-badge badge-red">6:00 AM</span>
+        <h3>Cookie Jar</h3>
+        <div class="type">🍪 Bakery — SoPo / Cape Elizabeth line</div>
+        <div class="note">"Old school. One of the best!" — thread</div>
+      </div>
+
+      <div class="card">
+        <span class="time-badge badge-gold">6:30 AM</span>
+        <h3>Mr. Bagel</h3>
+        <div class="type">🥯 Bagels</div>
+      </div>
+
+      <div class="card">
+        <span class="time-badge badge-teal">7:00 AM</span>
+        <h3>Big Sky Bread</h3>
+        <div class="type">🍞 Bakery</div>
+      </div>
+
+      <div class="card">
+        <span class="time-badge badge-teal">7:00 AM</span>
+        <h3>European Bakery</h3>
+        <div class="type">🥐 Bakery — Falmouth</div>
+      </div>
+
+      <div class="card">
+        <span class="time-badge badge-teal">7:00 AM</span>
+        <h3>Baker's Bench</h3>
+        <div class="type">🍞 Bakery — Westbrook</div>
+        <div class="note">Supplier to many Portland coffee shops</div>
+      </div>
+
+      <div class="card">
+        <span class="time-badge badge-teal">7:00 AM</span>
+        <h3>Scratch Bakery</h3>
+        <div class="type">🥐 Bakery — South Portland</div>
+      </div>
+
+      <div class="card">
+        <span class="time-badge badge-teal">7:00 AM</span>
+        <h3>Speckled Ax</h3>
+        <div class="type">☕ Coffee &amp; Pastry — 18 Thames St</div>
+        <div class="note">Also 567 Congress (8 AM) &amp; 135 Walton (7 AM)</div>
+      </div>
+
+      <div class="card">
+        <span class="time-badge badge-teal">7:00 AM</span>
+        <h3>Mourning Cloak</h3>
+        <div class="type">🥚 Bakery/Café — Washington Ave</div>
+        <div class="note">Known for egg sandwiches</div>
+      </div>
+
+      <div class="card">
+        <span class="time-badge badge-teal">7:00 AM</span>
+        <h3>Marcy's Diner</h3>
+        <div class="type">🍳 Diner — homemade muffins</div>
+        <div class="note">"20+ years, never had anything that wasn't delicious"</div>
+      </div>
+
+      <div class="card">
+        <span class="time-badge badge-blue">7:30 AM</span>
+        <h3>Standard Baking Co.</h3>
+        <div class="type">🥖 Bakery</div>
+      </div>
+
+      <div class="card">
+        <span class="time-badge badge-blue">7:30 AM</span>
+        <h3>Norimoto Bakery</h3>
+        <div class="type">🍰 Bakery</div>
+      </div>
+
+      <div class="card">
+        <span class="time-badge badge-blue">7:30 AM</span>
+        <h3>Two Fat Cats</h3>
+        <div class="type">🎂 Bakery</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══ WHY ═══ -->
+  <section>
+    <div class="section-header">
+      <h2>Why Do Some Open at 8 AM?</h2>
+      <p>The real reasons, surfaced from the thread's top comments</p>
+    </div>
+    <div class="reasons">
+      <div class="reason-card">
+        <div class="icon">👣</div>
+        <h3>Low Foot Traffic Before 8 AM</h3>
+        <p>A bakery worker confirmed there simply aren't enough customers before 8 AM to justify the payroll cost of opening earlier.</p>
+        <div class="quote-block">"There is very little foot traffic 6–8am. We couldn't justify it with payroll for the minimal customers." <strong>— r/portlandme commenter who worked at one of these spots</strong></div>
+      </div>
+      <div class="reason-card">
+        <div class="icon">🧳</div>
+        <h3>Different Target Customer</h3>
+        <p>The highest-voted comment cuts right to it: many of Portland's trendy bakeries aren't really targeting 9-to-5 workers.</p>
+        <div class="quote-block">"Those bakeries aren't meant for the working man (woman)." <strong>— top comment, 104 upvotes</strong><br><br>"Their customer base are tourists, remote workers, and retirees." <strong>— reply, 41 upvotes</strong></div>
+      </div>
+      <div class="reason-card">
+        <div class="icon">👷</div>
+        <h3>Staffing Challenges</h3>
+        <p>Early-morning baking shifts are genuinely hard to fill. The 8 AM opening is partly about when staff can realistically show up.</p>
+        <div class="quote-block">"Hard to find anyone to work the very early morning baking shifts." <strong>— r/portlandme commenter</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ BIGGER PICTURE ═══ -->
+  <section>
+    <div class="section-header">
+      <h2>The Bigger Picture: Maine's Short Hours Problem</h2>
+      <p>The thread spiraled into a broader post-pandemic business hours debate</p>
+    </div>
+    <div class="bigger-grid">
+      <div class="info-card">
+        <h3>⏰ What Maine Used to Have (Pre-COVID)</h3>
+        <ul>
+          <li>The Maine Mall open until <strong>9 PM</strong></li>
+          <li>Best Buy &amp; Macy's at the mall until <strong>10 PM</strong></li>
+          <li>Forest Ave Hannaford open until <strong>11 PM</strong></li>
+          <li>24-hour Denny's on Congress St</li>
+          <li>24-hour Denny's on outer Brighton Ave</li>
+          <li>Scarborough Walmart open until <strong>midnight</strong></li>
+          <li>Augusta Walmart &amp; Hannaford: <strong>24/7</strong></li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>📉 What Changed</h3>
+        <ul>
+          <li>Pandemic collapsed business hours across southern Maine</li>
+          <li>Maine Mall now closes at <strong>7 PM weekdays</strong> — among the earliest of any state's largest mall</li>
+          <li>Local shops routinely close at 4:30–5 PM</li>
+          <li>Many cafés close at 2 PM, before workers' shifts end</li>
+          <li>Hours haven't recovered the way they have in other states</li>
+        </ul>
+      </div>
+    </div>
+    <div class="highlight-box">
+      <p>💬 <strong>One commenter summed it up:</strong> "I'd love to shop local, but with my work schedule I've found LL Bean is the only place to do that consistently. Bums me out."</p>
+    </div>
+  </section>
+
+  <!-- ═══ MALL COMPARISON ═══ -->
+  <section>
+    <div class="section-header">
+      <h2>The Maine Mall vs. Every State</h2>
+      <p>How The Maine Mall's hours compare to the largest mall in each U.S. state</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>State</th>
+            <th>Mall</th>
+            <th>Mon–Thu</th>
+            <th>Fri</th>
+            <th>Sat</th>
+            <th>Sun</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Alabama</td><td>Riverchase Galleria</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>12PM–6PM</td></tr>
+          <tr><td>Alaska</td><td>Anchorage 5th Ave Mall</td><td>10AM–8PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Arizona</td><td>Scottsdale Fashion Square</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Arkansas</td><td>Central Mall (Fort Smith)</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>12PM–6PM</td></tr>
+          <tr><td>California</td><td>South Coast Plaza</td><td>10AM–8PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–7PM</td></tr>
+          <tr><td>Colorado</td><td>Park Meadows</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Connecticut</td><td>Connecticut Post Mall</td><td>10AM–8PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Delaware</td><td>Christiana Mall</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Florida</td><td>Aventura Mall</td><td>10AM–9:30PM</td><td>10AM–9:30PM</td><td>10AM–9:30PM</td><td>11AM–8PM</td></tr>
+          <tr><td>Georgia</td><td>Mall of Georgia</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>12PM–6PM</td></tr>
+          <tr><td>Hawaii</td><td>Ala Moana Mall</td><td>9:30AM–9PM</td><td>9:30AM–9PM</td><td>9:30AM–9PM</td><td>10AM–7PM</td></tr>
+          <tr><td>Idaho</td><td>Boise Towne Square</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Illinois</td><td>Woodfield Mall</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Indiana</td><td>Castleton Square</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>12PM–6PM</td></tr>
+          <tr><td>Iowa</td><td>Jordan Creek Town Center</td><td>10AM–8PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Kansas</td><td>Oak Park Mall</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Kentucky</td><td>Fayette Mall</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>12PM–6PM</td></tr>
+          <tr><td>Louisiana</td><td>Mall of Louisiana</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>12PM–6PM</td></tr>
+          <tr class="maine-row"><td>⭐ Maine</td><td>The Maine Mall</td><td>10AM–7PM</td><td>10AM–7PM</td><td>10AM–7PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Maryland</td><td>Arundel Mills</td><td>10AM–8PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–7PM</td></tr>
+          <tr><td>Massachusetts</td><td>Natick Mall</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–7PM</td></tr>
+          <tr><td>Michigan</td><td>Twelve Oaks Mall</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Minnesota</td><td>Mall of America</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–7PM</td></tr>
+          <tr><td>Mississippi</td><td>Northpark Mall</td><td>11AM–8PM</td><td>11AM–8PM</td><td>11AM–8PM</td><td>12PM–6PM</td></tr>
+          <tr><td>Missouri</td><td>Battlefield Mall</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Montana</td><td>Rimrock Mall</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Nebraska</td><td>Westroads Mall</td><td>10AM–8PM</td><td>10AM–8PM</td><td>10AM–8PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Nevada</td><td>Fashion Show Las Vegas</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–7PM</td></tr>
+          <tr><td>New Hampshire</td><td>Mall at Rockingham Park</td><td>10AM–8PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>New Jersey</td><td>American Dream</td><td>11AM–9PM</td><td>11AM–10PM</td><td>11AM–10PM</td><td>11AM–7PM</td></tr>
+          <tr><td>New Mexico</td><td>Coronado Center</td><td>10AM–8PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>New York</td><td>Destiny USA</td><td>10AM–8PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>North Carolina</td><td>SouthPark Mall (Charlotte)</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>12PM–6PM</td></tr>
+          <tr><td>North Dakota</td><td>West Acres</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>12PM–5PM</td></tr>
+          <tr><td>Ohio</td><td>SouthPark Mall (Strongsville)</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Oklahoma</td><td>Quail Springs Mall</td><td>11AM–8PM</td><td>11AM–8PM</td><td>11AM–8PM</td><td>12PM–6PM</td></tr>
+          <tr><td>Oregon</td><td>Lloyd Center</td><td>11AM–7PM</td><td>11AM–7PM</td><td>11AM–7PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Pennsylvania</td><td>King of Prussia Mall</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Rhode Island</td><td>Providence Place</td><td>11AM–8PM</td><td>11AM–8PM</td><td>11AM–8PM</td><td>11AM–7PM</td></tr>
+          <tr><td>South Carolina</td><td>Haywood Mall</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>12PM–6PM</td></tr>
+          <tr><td>South Dakota</td><td>The Empire Mall</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>12PM–6PM</td></tr>
+          <tr><td>Tennessee</td><td>West Town Mall</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>12PM–6PM</td></tr>
+          <tr><td>Texas</td><td>The Galleria (Houston)</td><td>10AM–8PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–7PM</td></tr>
+          <tr><td>Utah</td><td>Shops at South Town</td><td>11AM–8PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>12PM–6PM</td></tr>
+          <tr><td>Vermont</td><td>University Mall</td><td>10AM–7PM</td><td>10AM–7PM</td><td>10AM–7PM</td><td>10AM–6PM</td></tr>
+          <tr><td>Virginia</td><td>Tysons Corner Center</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–7PM</td></tr>
+          <tr><td>Washington</td><td>Westfield Southcenter</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>11AM–7PM</td></tr>
+          <tr><td>West Virginia</td><td>Huntington Mall</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>12PM–6PM</td></tr>
+          <tr><td>Wisconsin</td><td>Mayfair Mall</td><td>10AM–8PM</td><td>10AM–8PM</td><td>10AM–8PM</td><td>11AM–6PM</td></tr>
+          <tr><td>Wyoming</td><td>Eastridge Mall (Casper)</td><td>10AM–9PM</td><td>10AM–9PM</td><td>10AM–9PM</td><td>12PM–6PM</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="highlight-box" style="margin-top:20px">
+      <p>⭐ <strong>The Maine Mall closes 2 hours earlier on weekdays</strong> than most other state malls (7 PM vs. the typical 9 PM), tying only Vermont's University Mall for the earliest weekday close among all 50 states.</p>
+    </div>
+  </section>
+
+</div><!-- /container -->
+
+<footer>
+  <p>Data sourced from <a href="https://www.reddit.com/r/portlandme/comments/1tg70fp/" target="_blank">r/portlandme</a> &amp; individual mall websites · Built by <a href="https://github.com/andredavisme" target="_blank">andredavisme</a> · May 2026</p>
+</footer>
+
+<script>
+// Render the timeline bars dynamically
+const places = [
+  { name: "Tony's Donuts",       hour: 6.0,  label: "6:00 AM",  cls: "c-red"  },
+  { name: "Cookie Jar",          hour: 6.0,  label: "6:00 AM",  cls: "c-red"  },
+  { name: "Mr. Bagel",           hour: 6.5,  label: "6:30 AM",  cls: "c-gold" },
+  { name: "Big Sky Bread",       hour: 7.0,  label: "7:00 AM",  cls: "c-teal" },
+  { name: "European Bakery",     hour: 7.0,  label: "7:00 AM",  cls: "c-teal" },
+  { name: "Baker's Bench",       hour: 7.0,  label: "7:00 AM",  cls: "c-teal" },
+  { name: "Scratch Bakery",      hour: 7.0,  label: "7:00 AM",  cls: "c-teal" },
+  { name: "Speckled Ax",         hour: 7.0,  label: "7:00 AM",  cls: "c-teal" },
+  { name: "Mourning Cloak",      hour: 7.0,  label: "7:00 AM",  cls: "c-teal" },
+  { name: "Marcy's Diner",       hour: 7.0,  label: "7:00 AM",  cls: "c-teal" },
+  { name: "Standard Baking Co.", hour: 7.5,  label: "~7:30 AM", cls: "c-blue" },
+  { name: "Norimoto Bakery",     hour: 7.5,  label: "7:30 AM",  cls: "c-blue" },
+  { name: "Two Fat Cats",        hour: 7.5,  label: "7:30 AM",  cls: "c-blue" },
+];
+
+const container = document.getElementById('bars');
+const MIN = 6, MAX = 8;
+
+places.forEach(p => {
+  const pct = ((p.hour - MIN) / (MAX - MIN) * 100).toFixed(1);
+  const row = document.createElement('div');
+  row.className = 'bar-row';
+  row.innerHTML = `
+    <div class="bar-name">${p.name}</div>
+    <div class="bar-track">
+      <div class="bar-fill ${p.cls}" style="width:${pct}%">${p.label}</div>
+      <div class="threshold-line"></div>
+    </div>
+  `;
+  container.appendChild(row);
+});
+</script>
+
+</body>
+</html>
